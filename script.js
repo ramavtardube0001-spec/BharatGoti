@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getDatabase, ref, set, get, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-// ---------- Firebase setup ----------
+// ---------- Firebase ----------
 const firebaseConfig = {
   apiKey: "AIzaSyCx6NhjW82zA90PLMjUj82EjPJrF2Lwh-M",
   authDomain: "bharatgoti.firebaseapp.com",
@@ -17,43 +17,37 @@ const db = getDatabase(app);
 // ---------- Ludo constants ----------
 const COLORS = ["#e53935", "#43a047", "#fbc02d", "#1e88e5"];
 const LIGHT = ["#ffcdd2", "#c8e6c9", "#fff9c4", "#bbdefb"];
-const COLOR_NAMES = ["Red", "Green", "Yellow", "Blue"];
-const START = [1, 15, 29, 43];
-const FINISH = 61;
-const ZONES = [
-  { r0: 0, c0: 0 }, { r0: 0, c0: 9 }, { r0: 9, c0: 9 }, { r0: 9, c0: 0 }
-];
-const YARD = [[1, 1], [1, 4], [4, 1], [4, 4]];
-
+const NAMES = ["Red", "Green", "Yellow", "Blue"];
+const BASE = [[0, 0], [0, 9], [9, 9], [9, 0]];
+const YARD_OFF = [[1, 1], [1, 4], [4, 1], [4, 4]];
+const START = [1, 14, 27, 40];          // track index jahan har color nikalta hai
+const FINISH = 57;                      // token yahan pahunchne par ghar mein
 const TRACK = [
-  [6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[6,6],
+  [6,0],[6,1],[6,2],[6,3],[6,4],[6,5],
   [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
   [0,7],[0,8],
-  [1,8],[2,8],[3,8],[4,8],[5,8],[6,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],
   [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
   [7,14],[8,14],
-  [8,13],[8,12],[8,11],[8,10],[8,9],[8,8],
+  [8,13],[8,12],[8,11],[8,10],[8,9],
   [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
   [14,7],[14,6],
-  [13,6],[12,6],[11,6],[10,6],[9,6],[8,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],
   [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
   [7,0]
 ];
+const HOME_LANE = [
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
 
-const TRACK_INDEX = {};
-TRACK.forEach(([r, c], i) => { TRACK_INDEX[r + "," + c] = i; });
-
-function homeCoord(s, k) {
-  if (s === 0) return [7, 1 + k];
-  if (s === 1) return [1 + k, 7];
-  if (s === 2) return [7, 13 - k];
-  return [13 - k, 7];
-}
-
-function posOf(s, p, i) {
-  if (p === -1) return [ZONES[s].r0 + YARD[i][0], ZONES[s].c0 + YARD[i][1]];
-  if (p <= 55) return TRACK[(START[s] + p) % 56];
-  if (p <= 60) return homeCoord(s, p - 56);
+// Token ki position: p = -1 (yard), 0..50 (track), 51..56 (home lane), 57 (center)
+function posOf(c, p, i) {
+  if (p === -1) return [BASE[c][0] + YARD_OFF[i][0], BASE[c][1] + YARD_OFF[i][1]];
+  if (p <= 50) return TRACK[(START[c] + p) % 52];
+  if (p <= 56) return HOME_LANE[c][p - 51];
   return [7, 7];
 }
 
@@ -63,28 +57,20 @@ function canMove(p, d) {
 }
 
 // ---------- Board banana ----------
-function cellBg(r, c) {
-  for (let s = 0; s < 4; s++) {
-    const z = ZONES[s];
-    if (r >= z.r0 && r < z.r0 + 6 && c >= z.c0 && c < z.c0 + 6) {
-      const inner = r >= z.r0 + 1 && r <= z.r0 + 4 && c >= z.c0 + 1 && c <= z.c0 + 4;
-      return inner ? "#ffffff" : LIGHT[s];
-    }
-  }
-  const ti = TRACK_INDEX[r + "," + c];
-  if (ti !== undefined) {
-    const si = START.indexOf(ti);
-    return si >= 0 ? COLORS[si] : "#ffffff";
-  }
-  for (let s = 0; s < 4; s++) {
-    for (let k = 0; k < 5; k++) {
-      const [hr, hc] = homeCoord(s, k);
-      if (hr === r && hc === c) return COLORS[s];
-    }
-  }
-  if (r === 7 && c === 7) return "#444444";
-  return "#ffffff";
+const bgColor = [];
+for (let r = 0; r < 15; r++) {
+  bgColor[r] = [];
+  for (let c = 0; c < 15; c++) bgColor[r][c] = "#ffffff";
 }
+for (let c = 0; c < 4; c++) {
+  const [br, bc] = BASE[c];
+  for (let r = br; r < br + 6; r++)
+    for (let cc = bc; cc < bc + 6; cc++) bgColor[r][cc] = LIGHT[c];
+  HOME_LANE[c].forEach(([r, cc]) => (bgColor[r][cc] = COLORS[c]));
+  const [sr, sc] = TRACK[START[c]];
+  bgColor[sr][sc] = COLORS[c];
+}
+bgColor[7][7] = "#444444";
 
 const boardEl = document.getElementById("board");
 const cells = [];
@@ -93,7 +79,7 @@ for (let r = 0; r < 15; r++) {
   for (let c = 0; c < 15; c++) {
     const d = document.createElement("div");
     d.className = "cell";
-    d.style.background = cellBg(r, c);
+    d.style.background = bgColor[r][c];
     boardEl.appendChild(d);
     cells[r][c] = d;
   }
@@ -109,7 +95,6 @@ let myRoomCode = null;
 let roomData = null;
 let mySlot = -1;
 let unsubscribe = null;
-
 const $ = (id) => document.getElementById(id);
 
 // ---------- Helpers ----------
@@ -119,10 +104,7 @@ function genCode() {
   for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
 }
-
-function roomRef(code) {
-  return ref(db, "rooms/" + code);
-}
+function roomRef(code) { return ref(db, "rooms/" + code); }
 
 function slotOf(r) {
   if (!r || !r.players) return -1;
@@ -131,15 +113,17 @@ function slotOf(r) {
   }
   return -1;
 }
-
 function nextSlot(r, s) {
   for (let k = 1; k <= 4; k++) {
     const t = (s + k) % 4;
-    if (r.players && r.players[t]) return t;
+    if (r.players[t]) return t;
   }
   return s;
 }
-
+function tokensOf(r, s) {
+  const t = r.tokens && r.tokens[s] ? r.tokens[s] : [-1, -1, -1, -1];
+  return [0, 1, 2, 3].map((i) => (t[i] === undefined ? -1 : t[i]));
+}
 function anyMove(toks, d) {
   return toks.some((p) => canMove(p, d));
 }
@@ -172,16 +156,14 @@ async function joinRoom(code) {
   const name = $("nameInput").value.trim();
   if (!name) return ($("homeMsg").textContent = "Pehle apna naam likho.");
   if (!code) return ($("homeMsg").textContent = "Room code likho.");
-
   const snap = await get(roomRef(code));
   if (!snap.exists()) return ($("homeMsg").textContent = "Ye room nahi mila.");
 
   localStorage.setItem("bg_name", name);
   const res = await runTransaction(roomRef(code), (r) => {
-    if (!r) return r;
-    if (r.status !== "lobby") return;
+    if (!r || r.status !== "lobby") return;
     const pl = r.players || {};
-    for (let s = 0; s < 4; s++) if (pl[s] && pl[s].pid === myPid) { r.players = pl; return r; }
+    for (let s = 0; s < 4; s++) if (pl[s] && pl[s].pid === myPid) return r;
     let free = -1;
     for (let s = 0; s < 4; s++) if (!pl[s]) { free = s; break; }
     if (free < 0) return;
@@ -189,10 +171,7 @@ async function joinRoom(code) {
     r.players = pl;
     return r;
   });
-
-  if (!res.committed) {
-    return ($("homeMsg").textContent = "Game already shuru ho chuka hai ya room full hai.");
-  }
+  if (!res.committed) return ($("homeMsg").textContent = "Game shuru ho chuka hai ya room full hai.");
   enterRoom(code);
 }
 
@@ -209,12 +188,12 @@ function enterRoom(code) {
 async function startGame() {
   await runTransaction(roomRef(myRoomCode), (r) => {
     if (!r || r.host !== myPid || r.status !== "lobby") return;
-    const count = Object.keys(r.players || {}).length;
-    if (count < 2) return;
+    const slots = [0, 1, 2, 3].filter((s) => r.players[s]);
+    if (slots.length < 2) return;
     r.status = "playing";
-    r.turn = 0;
+    r.turn = slots[0];
     r.dice = 0;
-    r.msg = "Game shuru! Pehli baari Red ki.";
+    r.msg = `Game shuru! Pehli baari ${NAMES[slots[0]]} ki.`;
     return r;
   });
 }
@@ -225,12 +204,14 @@ async function rollDice() {
     const s = slotOf(r);
     if (s < 0 || r.turn !== s || r.dice !== 0) return;
     const d = 1 + Math.floor(Math.random() * 6);
-    r.dice = d;
-    r.msg = `${COLOR_NAMES[s]} ne ${d} aaya.`;
-    if (!anyMove(r.tokens[s], d)) {
+    const toks = tokensOf(r, s);
+    if (!anyMove(toks, d)) {
       r.dice = 0;
       r.turn = nextSlot(r, s);
-      r.msg += " Koi move nahi, agla player.";
+      r.msg = `${NAMES[s]} ne ${d} phenka, koi move nahi. Agla player.`;
+    } else {
+      r.dice = d;
+      r.msg = `${NAMES[s]} ne ${d} phenka. Chalne wala token dabao.`;
     }
     return r;
   });
@@ -241,26 +222,31 @@ async function moveToken(i) {
     if (!r || r.status !== "playing") return;
     const s = slotOf(r);
     if (s < 0 || r.turn !== s || !r.dice) return;
-    const toks = r.tokens[s];
+    const d = r.dice;
+    const toks = tokensOf(r, s);
     const p = toks[i];
-    if (!canMove(p, r.dice)) return;
+    if (!canMove(p, d)) return;
 
-    const np = p === -1 ? 0 : p + r.dice;
+    const np = p === -1 ? 0 : p + d;
     toks[i] = np;
-    let captured = false;
+    r.tokens = r.tokens || {};
+    r.tokens[s] = toks;
 
-    if (np <= 55) {
-      const idx = (START[s] + np) % 56;
+    let captured = false;
+    if (np <= 50) {
+      const idx = (START[s] + np) % 52;
       if (!START.includes(idx)) {
         for (let t = 0; t < 4; t++) {
-          if (t === s) continue;
+          if (t === s || !r.players[t]) continue;
+          const ot = tokensOf(r, t);
           for (let j = 0; j < 4; j++) {
-            const q = r.tokens[t][j];
-            if (q >= 0 && q <= 55 && (START[t] + q) % 56 === idx) {
-              r.tokens[t][j] = -1;
+            const q = ot[j];
+            if (q >= 0 && q <= 50 && (START[t] + q) % 52 === idx) {
+              ot[j] = -1;
               captured = true;
             }
           }
+          r.tokens[t] = ot;
         }
       }
     }
@@ -269,15 +255,15 @@ async function moveToken(i) {
       r.status = "won";
       r.winner = s;
       r.dice = 0;
-      r.msg = `${COLOR_NAMES[s]} jeet gaya!`;
+      r.msg = `${NAMES[s]} jeet gaya!`;
       return r;
     }
 
-    const bonus = r.dice === 6;
+    const bonus = d === 6;
     r.dice = 0;
     if (!bonus) r.turn = nextSlot(r, s);
     r.msg = captured
-      ? `${COLOR_NAMES[s]} ne token kaat diya!`
+      ? `${NAMES[s]} ne token kaat diya!`
       : bonus ? "6 aaya, ek aur chance!" : "";
     return r;
   });
@@ -348,19 +334,18 @@ function renderGame() {
 
   const myTurn = r.turn === mySlot && r.status === "playing";
   if (r.status === "won") {
-    const wName = r.players[r.winner] ? r.players[r.winner].name : COLOR_NAMES[r.winner];
+    const wName = r.players[r.winner] ? r.players[r.winner].name : NAMES[r.winner];
     $("turnInfo").textContent = `${wName} jeet gaya! 🎉`;
   } else if (myTurn) {
-    $("turnInfo").textContent = "Tumhari baari hai!";
+    $("turnInfo").textContent = r.dice ? "Ab token chalao!" : "Tumhari baari hai, dice phenko!";
   } else {
     const tn = r.players[r.turn] ? r.players[r.turn].name : "";
     $("turnInfo").textContent = `${tn} ki baari`;
   }
 
   $("diceBox").textContent = r.dice || "-";
-  $("rollBtn").disabled = !(myTurn && r.dice === 0);
+  $("rollBtn").disabled = !(myTurn && !r.dice);
   $("gameMsg").textContent = r.msg || "";
-
   renderBoard(r);
 }
 
@@ -370,12 +355,11 @@ function renderBoard(r) {
   const groups = {};
   for (let s = 0; s < 4; s++) {
     if (!r.players[s]) continue;
-    const toks = r.tokens[s] || [-1, -1, -1, -1];
+    const toks = tokensOf(r, s);
     for (let i = 0; i < 4; i++) {
-      const p = toks[i];
-      const [row, col] = posOf(s, p, i);
+      const [row, col] = posOf(s, toks[i], i);
       const key = row + "," + col;
-      (groups[key] = groups[key] || []).push({ s, i, p });
+      (groups[key] = groups[key] || []).push({ s, i, p: toks[i] });
     }
   }
 
@@ -399,9 +383,7 @@ function renderBoard(r) {
 
 // ---------- Buttons & startup ----------
 $("createBtn").addEventListener("click", createRoom);
-$("joinBtn").addEventListener("click", () =>
-  joinRoom($("codeInput").value.trim().toUpperCase())
-);
+$("joinBtn").addEventListener("click", () => joinRoom($("codeInput").value.trim().toUpperCase()));
 $("startBtn").addEventListener("click", startGame);
 $("rollBtn").addEventListener("click", rollDice);
 $("copyBtn").addEventListener("click", async () => {
@@ -418,11 +400,8 @@ document.querySelectorAll(".homeBtn").forEach((b) =>
 
 const savedName = localStorage.getItem("bg_name");
 if (savedName) $("nameInput").value = savedName;
-
-const params = new URLSearchParams(location.search);
-const urlRoom = params.get("room");
+const urlRoom = new URLSearchParams(location.search).get("room");
 if (urlRoom) $("codeInput").value = urlRoom.toUpperCase();
-
 const savedRoom = localStorage.getItem("bg_room");
 if (savedRoom && !urlRoom) enterRoom(savedRoom);
 show("home");
