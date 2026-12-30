@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BharatGoti - Ludo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>BharatGoti 🎲</h1>
+    <p class="sub">Dosto ke saath Ludo khelo</p>
+
+    <!-- Home screen -->
+    <div id="home" class="screen">
+      <input id="nameInput" placeholder="Apna naam likho" maxlength="12">
+      <button id="createBtn" class="btn">Naya Room Banao</button>
+      <div class="divider">ya</div>
+      <input id="codeInput" placeholder="Room code (jaise XK72PQ)" maxlength="6">
+      <button id="joinBtn" class="btn btn-alt">Room Join Karo</button>
+      <p id="homeMsg" class="msg"></p>
+    </div>
+
+    <!-- Lobby -->
+    <div id="lobby" class="screen hidden">
+      <p>Room Code</p>
+      <div id="roomCode" class="code"></div>
+      <button id="copyBtn" class="btn btn-alt">Invite Link Copy Karo</button>
+      <h3>Players</h3>
+      <ul id="playerList"></ul>
+      <button id="startBtn" class="btn">Game Shuru Karo</button>
+      <p id="lobbyMsg" class="msg">Dosto ko code ya link bhejo. Kam se kam 2 players chahiye.</p>
+      <button class="btn btn-small homeBtn">Home</button>
+    </div>
+
+    <!-- Game -->
+    <div id="game" class="screen hidden">
+      <div id="turnInfo" class="turn"></div>
+      <div id="legend" class="legend"></div>
+      <div id="board" class="board"></div>
+      <div class="controls">
+        <div id="diceBox" class="dice">-</div>
+        <button id="rollBtn" class="btn">Dice Phenko 🎲</button>
+      </div>
+      <p id="gameMsg" class="msg"></p>
+      <button class="btn btn-small homeBtn">Home / Naya Game</button>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
