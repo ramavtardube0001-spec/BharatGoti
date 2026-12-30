@@ -7,14 +7,9 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
+      margin: 0; min-height: 100vh; font-family: Arial, sans-serif;
       background: radial-gradient(circle at top, #1b1f3b, #070912);
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      padding: 16px;
+      color: #fff; display: flex; justify-content: center; padding: 16px;
     }
     .container { width: 100%; max-width: 520px; text-align: center; }
     h1 { margin: 8px 0 0; text-shadow: 0 0 12px #7c4dff; }
@@ -95,7 +90,6 @@
     <h1>BharatGoti</h1>
     <p class="sub">Play Ludo with your friends</p>
 
-    <!-- Home screen -->
     <div id="home" class="screen">
       <input id="nameInput" placeholder="Enter your name" maxlength="12">
       <button id="createBtn" class="btn">Create Room</button>
@@ -105,7 +99,6 @@
       <p id="homeMsg" class="msg"></p>
     </div>
 
-    <!-- Lobby -->
     <div id="lobby" class="screen hidden">
       <p>Room Code</p>
       <div id="roomCode" class="code"></div>
@@ -117,7 +110,6 @@
       <button class="btn btn-small homeBtn">Home</button>
     </div>
 
-    <!-- Game -->
     <div id="game" class="screen hidden">
       <div id="turnInfo" class="turn"></div>
       <div id="legend" class="legend"></div>
@@ -131,6 +123,450 @@
     </div>
   </div>
 
-  <script type="module" src="script.js"></script>
+  <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCx6NhjW82zA90PLMjUj82EjPJrF2Lwh-M",
+  authDomain: "bharatgoti.firebaseapp.com",
+  databaseURL: "https://bharatgoti-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "bharatgoti",
+  storageBucket: "bharatgoti.firebasestorage.app",
+  messagingSenderId: "403387600212",
+  appId: "1:403387600212:web:5cff41e0899f5824af4cc1"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const COLORS = ["#e53935", "#43a047", "#fdd835", "#1e88e5"];
+const BASE_BG = ["rgba(229,57,53,0.35)", "rgba(67,160,71,0.35)", "rgba(253,216,53,0.35)", "rgba(30,136,229,0.35)"];
+const NAMES = ["Red", "Green", "Yellow", "Blue"];
+const BASE = [[0, 0], [0, 9], [9, 9], [9, 0]];
+const YARD_OFF = [[1, 1], [1, 4], [4, 1], [4, 4]];
+const START = [1, 14, 27, 40];
+const SAFE = [1, 14, 27, 40, 9, 22, 35, 48];
+const FINISH = 57;
+const SEAT_ORDER = [0, 2, 1, 3];
+const FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+const TRACK = [
+  [6,0],[6,1],[6,2],[6,3],[6,4],[6,5],
+  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+  [0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],
+  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+  [7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],
+  [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+  [14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],
+  [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0]
+];
+
+const HOME_LANE = [
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
+
+function posOf(c, p, i) {
+  if (p === -1) return [BASE[c][0] + YARD_OFF[i][0], BASE[c][1] + YARD_OFF[i][1]];
+  if (p <= 50) return TRACK[(START[c] + p) % 52];
+  if (p <= 56) return HOME_LANE[c][p - 51];
+  return [7, 7];
+}
+
+function canMove(p, d) {
+  if (p === -1) return d === 6;
+  return p + d <= FINISH;
+}
+
+const keyOf = (r, c) => r + "," + c;
+const trackIndex = {};
+TRACK.forEach(([r, c], i) => { trackIndex[keyOf(r, c)] = i; });
+const laneOwner = {};
+HOME_LANE.forEach((lane, s) => lane.forEach(([r, c]) => { laneOwner[keyOf(r, c)] = s; }));
+
+function baseOwner(r, c) {
+  for (let s = 0; s < 4; s++) {
+    const [br, bc] = BASE[s];
+    if (r >= br && r < br + 6 && c >= bc && c < bc + 6) return s;
+  }
+  return -1;
+}
+
+const boardEl = document.getElementById("board");
+const cells = [];
+for (let r = 0; r < 15; r++) cells[r] = [];
+
+for (let r = 0; r < 15; r++) {
+  for (let c = 0; c < 15; c++) {
+    if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
+      if (r === 7 && c === 7) {
+        const d = document.createElement("div");
+        d.className = "cell center";
+        d.style.gridRow = "7 / span 3";
+        d.style.gridColumn = "7 / span 3";
+        boardEl.appendChild(d);
+        cells[7][7] = d;
+      }
+      continue;
+    }
+
+    const d = document.createElement("div");
+    let cls = "cell";
+    let style = "";
+    const k = keyOf(r, c);
+    const bo = baseOwner(r, c);
+
+    if (bo >= 0) {
+      const [br, bc] = BASE[bo];
+      const isSpot = YARD_OFF.some(([a, b]) => r === br + a && c === bc + b);
+      if (isSpot) cls += " spot";
+      else style = `background:${BASE_BG[bo]}`;
+    } else if (laneOwner[k] !== undefined) {
+      style = `background:${COLORS[laneOwner[k]]}`;
+    } else if (trackIndex[k] !== undefined) {
+      const ti = trackIndex[k];
+      cls += " track";
+      const st = START.indexOf(ti);
+      if (st >= 0) style = `background:${COLORS[st]}`;
+      if (SAFE.includes(ti)) d.innerHTML = '<span class="star">★</span>';
+    } else {
+      cls += " empty";
+    }
+
+    d.className = cls;
+    if (style) d.style.cssText = style;
+    d.style.gridRow = String(r + 1);
+    d.style.gridColumn = String(c + 1);
+    boardEl.appendChild(d);
+    cells[r][c] = d;
+  }
+}
+
+let myPid = localStorage.getItem("bg_pid");
+if (!myPid) {
+  myPid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("bg_pid", myPid);
+}
+let myRoomCode = null;
+let roomData = null;
+let mySlot = -1;
+let unsubscribe = null;
+const $ = (id) => document.getElementById(id);
+
+function genCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+function roomRef(code) { return ref(db, "rooms/" + code); }
+
+function slotOf(r) {
+  if (!r || !r.players) return -1;
+  for (let s = 0; s < 4; s++) {
+    if (r.players[s] && r.players[s].pid === myPid) return s;
+  }
+  return -1;
+}
+function nextSlot(r, s) {
+  for (let k = 1; k <= 4; k++) {
+    const t = (s + k) % 4;
+    if (r.players[t]) return t;
+  }
+  return s;
+}
+function tokensOf(r, s) {
+  const t = (r.tokens && r.tokens[s]) || [];
+  return [0, 1, 2, 3].map((i) => (t[i] === undefined ? -1 : t[i]));
+}
+function anyMove(toks, d) {
+  return toks.some((p) => canMove(p, d));
+}
+
+async function createRoom() {
+  const name = $("nameInput").value.trim();
+  if (!name) return ($("homeMsg").textContent = "Please enter your name first.");
+  const code = genCode();
+  localStorage.setItem("bg_name", name);
+  try {
+    await set(roomRef(code), {
+      status: "lobby",
+      host: myPid,
+      turn: 0,
+      dice: 0,
+      winner: -1,
+      msg: "",
+      players: { 0: { pid: myPid, name } },
+      tokens: {
+        0: [-1, -1, -1, -1],
+        1: [-1, -1, -1, -1],
+        2: [-1, -1, -1, -1],
+        3: [-1, -1, -1, -1]
+      }
+    });
+    enterRoom(code);
+  } catch (e) {
+    $("homeMsg").textContent = "Room nahi bana: " + e.message;
+  }
+}
+
+async function joinRoom(code) {
+  const name = $("nameInput").value.trim();
+  if (!name) return ($("homeMsg").textContent = "Please enter your name first.");
+  if (!code) return ($("homeMsg").textContent = "Enter a room code.");
+  try {
+    const snap = await get(roomRef(code));
+    if (!snap.exists()) return ($("homeMsg").textContent = "Room not found.");
+    localStorage.setItem("bg_name", name);
+    const res = await runTransaction(roomRef(code), (r) => {
+      if (!r || r.status !== "lobby") return;
+      const pl = r.players || {};
+      for (let s = 0; s < 4; s++) if (pl[s] && pl[s].pid === myPid) return r;
+      let free = -1;
+      for (const s of SEAT_ORDER) if (!pl[s]) { free = s; break; }
+      if (free < 0) return;
+      pl[free] = { pid: myPid, name };
+      r.players = pl;
+      return r;
+    });
+    if (!res.committed) return ($("homeMsg").textContent = "Game already started or room is full.");
+    enterRoom(code);
+  } catch (e) {
+    $("homeMsg").textContent = "Join nahi hua: " + e.message;
+  }
+}
+
+function enterRoom(code) {
+  myRoomCode = code;
+  localStorage.setItem("bg_room", code);
+  if (unsubscribe) unsubscribe();
+  unsubscribe = onValue(roomRef(code), (snap) => {
+    roomData = snap.val();
+    render();
+  });
+}
+
+async function startGame() {
+  await runTransaction(roomRef(myRoomCode), (r) => {
+    if (!r || r.host !== myPid || r.status !== "lobby") return;
+    const slots = [0, 1, 2, 3].filter((s) => r.players[s]);
+    if (slots.length < 2) return;
+    r.status = "playing";
+    r.turn = slots[0];
+    r.dice = 0;
+    r.msg = `Game started! ${NAMES[slots[0]]} plays first.`;
+    return r;
+  });
+}
+
+async function rollDice() {
+  await runTransaction(roomRef(myRoomCode), (r) => {
+    if (!r || r.status !== "playing") return;
+    const s = slotOf(r);
+    if (s < 0 || r.turn !== s || r.dice !== 0) return;
+    const d = 1 + Math.floor(Math.random() * 6);
+    if (!anyMove(tokensOf(r, s), d)) {
+      r.dice = 0;
+      r.turn = nextSlot(r, s);
+      r.msg = `${NAMES[s]} rolled ${d}, no valid move. Next player's turn.`;
+    } else {
+      r.dice = d;
+      r.msg = `${NAMES[s]} rolled ${d}. Tap a glowing token to move.`;
+    }
+    return r;
+  });
+}
+
+async function moveToken(i) {
+  await runTransaction(roomRef(myRoomCode), (r) => {
+    if (!r || r.status !== "playing") return;
+    const s = slotOf(r);
+    if (s < 0 || r.turn !== s || !r.dice) return;
+    const d = r.dice;
+    const toks = tokensOf(r, s);
+    const p = toks[i];
+    if (!canMove(p, d)) return;
+
+    const np = p === -1 ? 0 : p + d;
+    toks[i] = np;
+    r.tokens = r.tokens || {};
+    r.tokens[s] = toks;
+
+    let captured = false;
+    if (np <= 50) {
+      const idx = (START[s] + np) % 52;
+      if (!SAFE.includes(idx)) {
+        for (let t = 0; t < 4; t++) {
+          if (t === s || !r.players[t]) continue;
+          const ot = tokensOf(r, t);
+          for (let j = 0; j < 4; j++) {
+            const q = ot[j];
+            if (q >= 0 && q <= 50 && (START[t] + q) % 52 === idx) {
+              ot[j] = -1;
+              captured = true;
+            }
+          }
+          r.tokens[t] = ot;
+        }
+      }
+    }
+
+    if (toks.every((x) => x === FINISH)) {
+      r.status = "won";
+      r.winner = s;
+      r.dice = 0;
+      r.msg = `${NAMES[s]} wins the game!`;
+      return r;
+    }
+
+    const bonus = d === 6;
+    r.dice = 0;
+    if (!bonus) r.turn = nextSlot(r, s);
+    if (captured) r.msg = `${NAMES[s]} captured a token! Their token goes back to base.`;
+    else if (np === FINISH) r.msg = `${NAMES[s]} token reached home!`;
+    else if (bonus) r.msg = "You rolled a 6, roll again!";
+    else r.msg = "";
+    return r;
+  });
+}
+
+function show(id) {
+  ["home", "lobby", "game"].forEach((x) => $(x).classList.toggle("hidden", x !== id));
+}
+
+function render() {
+  if (!roomData) {
+    localStorage.removeItem("bg_room");
+    myRoomCode = null;
+    mySlot = -1;
+    show("home");
+    return;
+  }
+  mySlot = slotOf(roomData);
+  if (mySlot < 0) {
+    show("home");
+    $("homeMsg").textContent = "You are not in this room, or the room is full.";
+    return;
+  }
+  if (roomData.status === "lobby") renderLobby();
+  else renderGame();
+}
+
+function renderLobby() {
+  show("lobby");
+  const r = roomData;
+  $("roomCode").textContent = myRoomCode;
+  const list = $("playerList");
+  list.innerHTML = "";
+  let count = 0;
+  for (let s = 0; s < 4; s++) {
+    if (!r.players[s]) continue;
+    count++;
+    const li = document.createElement("li");
+    li.style.background = COLORS[s];
+    li.textContent = r.players[s].name + (s === 0 ? " (Host)" : "") + (s === mySlot ? " (you)" : "");
+    list.appendChild(li);
+  }
+  const isHost = r.host === myPid;
+  $("startBtn").style.display = isHost ? "block" : "none";
+  $("startBtn").disabled = count < 2;
+  $("lobbyMsg").textContent = count < 2
+    ? "Share the code or link with friends. At least 2 players needed."
+    : "Everyone here? The host can start the game.";
+}
+
+function renderGame() {
+  show("game");
+  const r = roomData;
+
+  const legend = $("legend");
+  legend.innerHTML = "";
+  for (let s = 0; s < 4; s++) {
+    if (!r.players[s]) continue;
+    const sp = document.createElement("span");
+    sp.style.color = COLORS[s];
+    sp.textContent = r.players[s].name + " (" + NAMES[s] + ")" + (s === mySlot ? " - you" : "");
+    legend.appendChild(sp);
+  }
+
+  const myTurn = r.turn === mySlot && r.status === "playing";
+  if (r.status === "won") {
+    const wName = r.players[r.winner] ? r.players[r.winner].name : NAMES[r.winner];
+    $("turnInfo").textContent = `${wName} wins! 🎉`;
+  } else if (myTurn) {
+    $("turnInfo").textContent = r.dice ? "Your turn: tap a glowing token" : "Your turn: roll the dice!";
+  } else {
+    const tn = r.players[r.turn] ? r.players[r.turn].name : "";
+    $("turnInfo").textContent = `${tn}'s turn`;
+  }
+
+  $("diceBox").textContent = r.dice ? FACES[r.dice] : "-";
+  $("rollBtn").disabled = !(myTurn && !r.dice);
+  $("gameMsg").textContent = r.msg || "";
+  renderBoard(r);
+}
+
+function renderBoard(r) {
+  cells.flat().forEach((c) => c && c.querySelectorAll(".token").forEach((t) => t.remove()));
+
+  const groups = {};
+  for (let s = 0; s < 4; s++) {
+    if (!r.players[s]) continue;
+    const toks = tokensOf(r, s);
+    for (let i = 0; i < 4; i++) {
+      const [row, col] = posOf(s, toks[i], i);
+      const key = row + "," + col;
+      (groups[key] = groups[key] || []).push({ s, i, p: toks[i] });
+    }
+  }
+
+  for (const key in groups) {
+    const [row, col] = key.split(",").map(Number);
+    const list = groups[key];
+    list.forEach(({ s, i, p }) => {
+      const el = document.createElement("div");
+      el.className = "token " + (list.length === 1 ? "one" : "many");
+      el.style.background = `radial-gradient(circle at 35% 30%, #fff 0 12%, ${COLORS[s]} 50%, #000 120%)`;
+      const clickable =
+        s === mySlot && r.status === "playing" && r.turn === mySlot && r.dice > 0 && canMove(p, r.dice);
+      if (clickable) {
+        el.classList.add("clickable");
+        el.addEventListener("click", () => moveToken(i));
+      }
+      cells[row][col].appendChild(el);
+    });
+  }
+}
+
+$("createBtn").addEventListener("click", createRoom);
+$("joinBtn").addEventListener("click", () => joinRoom($("codeInput").value.trim().toUpperCase()));
+$("startBtn").addEventListener("click", startGame);
+$("rollBtn").addEventListener("click", rollDice);
+$("copyBtn").addEventListener("click", async () => {
+  const link = `${location.origin}${location.pathname}?room=${myRoomCode}`;
+  await navigator.clipboard.writeText(link);
+  $("lobbyMsg").textContent = "Link copied! Send it to your friends.";
+});
+document.querySelectorAll(".homeBtn").forEach((b) =>
+  b.addEventListener("click", () => {
+    localStorage.removeItem("bg_room");
+    location.href = location.pathname;
+  })
+);
+
+const savedName = localStorage.getItem("bg_name");
+if (savedName) $("nameInput").value = savedName;
+const urlRoom = new URLSearchParams(location.search).get("room");
+if (urlRoom) $("codeInput").value = urlRoom.toUpperCase();
+const savedRoom = localStorage.getItem("bg_room");
+if (savedRoom && !urlRoom) enterRoom(savedRoom);
+show("home");
+  </script>
 </body>
 </html>
