@@ -51,6 +51,7 @@
       width: 100%; max-width: 480px; aspect-ratio: 1;
       margin: auto; padding: 0; border: none; gap: 0;
       border-radius: 12px;
+        position: relative; overflow: hidden;
     }
     .cell {
       position: relative; display: flex; align-items: center;
@@ -121,6 +122,8 @@
         <div id="diceBox" class="dice"></div>
         <button id="rollBtn" class="btn">Roll Dice 🎲</button>
       </div>
+      <audio id="bgm" src="music.mp3" loop></audio>
+<button id="musicBtn" class="btn btn-small">🔇 Music OFF</button>
       <p id="gameMsg" class="msg"></p>
       <button class="btn btn-small homeBtn">Home / New Game</button>
     </div>
@@ -634,6 +637,17 @@ const urlRoom = new URLSearchParams(location.search).get("room");
 if (urlRoom) $("codeInput").value = urlRoom.toUpperCase();
 const savedRoom = localStorage.getItem("bg_room");
 if (savedRoom && !urlRoom) enterRoom(savedRoom);
+    const bgm = $("bgm");
+bgm.volume = 0.4;
+$("musicBtn").addEventListener("click", () => {
+  if (bgm.paused) {
+    bgm.play();
+    $("musicBtn").textContent = "🎵 Music ON";
+  } else {
+    bgm.pause();
+    $("musicBtn").textContent = "🔇 Music OFF";
+  }
+});
 show("home");
   </script>
 </body>
