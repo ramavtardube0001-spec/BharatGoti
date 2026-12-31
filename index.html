@@ -389,6 +389,14 @@ async function rollDice() {
     if (s < 0 || r.turn !== s || r.dice !== 0) return;
     const d = 1 + Math.floor(Math.random() * 6);
     r.lastDice = d;
+    r.sixes = d === 6 ? (r.sixes || 0) + 1 : 0;
+    if (r.sixes >= 3) {
+      r.sixes = 0;
+      r.dice = 0;
+      r.turn = nextSlot(r, s);
+      r.msg = `${NAMES[s]} ne teen baar 6 lagaye, turn cancel!`;
+      return r;
+    }
     if (!anyMove(tokensOf(r, s), d)) {
       r.dice = 0;
       r.turn = nextSlot(r, s);
