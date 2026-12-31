@@ -323,19 +323,17 @@ async function joinRoom(code) {
   try {
     const snap = await get(roomRef(code));
     if (!snap.exists()) return ($("homeMsg").textContent = "Room not found.");
+    const room = snap.val();
+    if (room.status !== "lobby") return ($("homeMsg").textContent = "Game already started.");
+    const pl = room.players || {};
+    for (let s = 0; s < 4; s++) {
+      if (pl[s] && pl[s].pid === myPid) { enterRoom(code); return; }
+    }
+    let free = -1;
+    for (const s of SEAT_ORDER) if (!pl[s]) { free = s; break; }
+    if (free < 0) return ($("homeMsg").textContent = "Room full hai (4 players).");
     localStorage.setItem("bg_name", name);
-    const res = await runTransaction(roomRef(code), (r) => {
-      if (!r || r.status !== "lobby") return;
-      const pl = r.players || {};
-      for (let s = 0; s < 4; s++) if (pl[s] && pl[s].pid === myPid) return r;
-      let free = -1;
-      for (const s of SEAT_ORDER) if (!pl[s]) { free = s; break; }
-      if (free < 0) return;
-      pl[free] = { pid: myPid, name };
-      r.players = pl;
-      return r;
-    });
-    if (!res.committed) return ($("homeMsg").textContent = "Game already started or room is full.");
+    await set(ref(db, "rooms/" + code + "/players/" + free), { pid: myPid, name });
     enterRoom(code);
   } catch (e) {
     $("homeMsg").textContent = "Join nahi hua: " + e.message;
