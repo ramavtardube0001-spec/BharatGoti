@@ -108,7 +108,7 @@ h1 {
   font-size: 14px;
 }
 
-/* BOARD IMAGE BACKGROUND */
+/* LUDO BOARD */
 .board {
   display: grid;
   grid-template-columns: repeat(15, minmax(0, 1fr));
@@ -129,7 +129,7 @@ h1 {
     inset 0 0 18px rgba(0,0,0,.45);
 }
 
-/* board.png subtle background */
+/* BOARD IMAGE */
 .board::before {
   content: "";
   position: absolute;
@@ -159,51 +159,128 @@ h1 {
   background: transparent;
 }
 
-/* 3D GOTI */
+/* ==================================
+   PREMIUM 3D LUDO PAWNS
+================================== */
+
 .token {
+  --pawn-color: #ff1744;
+
   position: relative;
-  z-index: 2;
-  clip-path: polygon(
-    50% 0%, 68% 14%, 60% 32%,
-    88% 52%, 96% 78%, 100% 100%,
-    0% 100%, 4% 78%, 12% 52%,
-    40% 32%, 32% 14%
-  );
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 10px;
+  z-index: 5;
+  display: block;
+
+  width: 78%;
+  height: 88%;
+
+  min-width: 16px;
+  min-height: 19px;
+
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+
   filter:
-    drop-shadow(0 3px 3px rgba(0,0,0,.72))
-    drop-shadow(0 0 3px rgba(255,255,255,.22));
-  transition: transform .16s ease, filter .16s ease;
+    drop-shadow(0 2px 2px rgba(0,0,0,.75))
+    drop-shadow(0 0 4px var(--pawn-color));
+
+  transition: transform .18s ease, filter .18s ease;
+  pointer-events: auto;
 }
 
+/* PAWN BODY */
+.token::before {
+  content: "";
+  position: absolute;
+
+  left: 8%;
+  right: 8%;
+  top: 31%;
+  bottom: 0;
+
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--pawn-color), white 48%) 0%,
+    var(--pawn-color) 34%,
+    color-mix(in srgb, var(--pawn-color), black 38%) 100%
+  );
+
+  clip-path: polygon(
+    50% 0,
+    70% 8%,
+    76% 28%,
+    94% 68%,
+    100% 100%,
+    0 100%,
+    6% 68%,
+    24% 28%,
+    30% 8%
+  );
+
+  border-radius: 0 0 35% 35%;
+
+  box-shadow:
+    inset 2px 0 3px rgba(255,255,255,.45),
+    inset -3px 0 4px rgba(0,0,0,.25);
+}
+
+/* ROUND PAWN HEAD */
 .token::after {
   content: "";
   position: absolute;
-  top: 8%;
-  left: 25%;
-  width: 24%;
-  height: 18%;
+
+  width: 43%;
+  aspect-ratio: 1;
+
+  left: 28.5%;
+  top: 0;
+
   border-radius: 50%;
-  background: rgba(255,255,255,.78);
-  filter: blur(1px);
-  pointer-events: none;
+
+  background: radial-gradient(
+    circle at 32% 25%,
+    #fff 0 7%,
+    color-mix(in srgb, var(--pawn-color), white 55%) 13%,
+    var(--pawn-color) 55%,
+    color-mix(in srgb, var(--pawn-color), black 40%) 100%
+  );
+
+  border: 1px solid rgba(255,255,255,.8);
+
+  box-shadow:
+    inset -2px -3px 4px rgba(0,0,0,.25),
+    0 1px 3px rgba(0,0,0,.45);
 }
 
-.token.one { width: 68%; height: 76%; }
-.token.many { width: 48%; height: 56%; }
+.token.one {
+  width: 78%;
+  height: 88%;
+}
+
+.token.many {
+  width: 58%;
+  height: 66%;
+}
 
 .token.clickable {
   cursor: pointer;
   animation: pulse .9s infinite;
-  filter: drop-shadow(0 0 7px #fff);
+
+  filter:
+    drop-shadow(0 0 7px #fff)
+    drop-shadow(0 2px 3px rgba(0,0,0,.7));
+}
+
+.token.clickable::before {
+  filter: brightness(1.15);
 }
 
 @keyframes pulse {
-  0%,100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
 }
 
+/* DICE */
 .controls {
   display: flex;
   flex-direction: column;
@@ -217,9 +294,11 @@ h1 {
   height: 74px;
   background: #fff;
   border-radius: 14px;
+
   display: grid;
   grid-template-columns: repeat(3,1fr);
   grid-template-rows: repeat(3,1fr);
+
   padding: 10px;
   box-shadow: 0 0 14px #7c4dff;
   margin: 6px auto;
@@ -253,6 +332,7 @@ h1 {
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>BharatGoti</h1>
@@ -261,26 +341,38 @@ h1 {
 <div id="home" class="screen">
   <input id="nameInput" placeholder="Enter your name" maxlength="12">
   <button id="createBtn" class="btn">Create Room</button>
+
   <div class="divider">or</div>
+
   <input id="codeInput" placeholder="Room code (e.g. XK72PQ)" maxlength="6">
   <button id="joinBtn" class="btn btn-alt">Join Room</button>
+
   <p id="homeMsg" class="msg"></p>
 </div>
 
 <div id="lobby" class="screen hidden">
   <p>Room Code</p>
   <div id="roomCode" class="code"></div>
+
   <button id="copyBtn" class="btn btn-alt">Copy Invite Link</button>
+
   <h3>Players</h3>
   <ul id="playerList"></ul>
+
   <button id="startBtn" class="btn">Start Game</button>
-  <p id="lobbyMsg" class="msg">Share the code or link with friends. At least 2 players needed.</p>
+
+  <p id="lobbyMsg" class="msg">
+    Share the code or link with friends. At least 2 players needed.
+  </p>
+
   <button class="btn btn-small homeBtn">Home</button>
 </div>
 
 <div id="game" class="screen hidden">
+
   <div id="turnInfo" class="turn"></div>
   <div id="legend" class="legend"></div>
+
   <div id="board" class="board"></div>
 
   <div class="controls">
@@ -289,17 +381,29 @@ h1 {
   </div>
 
   <audio id="bgm" src="music.mp3" loop></audio>
-  <button id="musicBtn" class="btn btn-small">🔇 Music OFF</button>
-  <p id="gameMsg" class="msg"></p>
-  <button class="btn btn-small homeBtn">Home / New Game</button>
-</div>
 
+  <button id="musicBtn" class="btn btn-small">🔇 Music OFF</button>
+
+  <p id="gameMsg" class="msg"></p>
+
+  <button class="btn btn-small homeBtn">Home / New Game</button>
+
+</div>
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
 import {
-  getDatabase, ref, set, get, onValue, runTransaction
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {
+  getDatabase,
+  ref,
+  set,
+  get,
+  onValue,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const firebaseConfig = {
@@ -315,17 +419,39 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const COLORS = ["#ff1744","#00e676","#ffd600","#2979ff"];
+const COLORS = [
+  "#ff1744",
+  "#00e676",
+  "#ffd600",
+  "#2979ff"
+];
+
 const NAMES = ["Red","Green","Yellow","Blue"];
-const BASE = [[0,0],[0,9],[9,9],[9,0]];
-const YARD_OFF = [[1,1],[1,4],[4,1],[4,4]];
+
+const BASE = [
+  [0,0],
+  [0,9],
+  [9,9],
+  [9,0]
+];
+
+const YARD_OFF = [
+  [1,1],
+  [1,4],
+  [4,1],
+  [4,4]
+];
+
 const START = [1,14,27,40];
 const FINISH = 56;
 const SEAT_ORDER = [0,2,1,3];
 
 const PIPS = {
-  1:[4], 2:[0,8], 3:[0,4,8],
-  4:[0,2,6,8], 5:[0,2,4,6,8],
+  1:[4],
+  2:[0,8],
+  3:[0,4,8],
+  4:[0,2,6,8],
+  5:[0,2,4,6,8],
   6:[0,2,3,5,6,8]
 };
 
@@ -352,10 +478,21 @@ const HOME_LANE = [
 ];
 
 function posOf(c,p,i) {
-  if (p === -1)
-    return [BASE[c][0]+YARD_OFF[i][0],BASE[c][1]+YARD_OFF[i][1]];
-  if (p <= 50) return TRACK[(START[c]+p)%52];
-  if (p <= 55) return HOME_LANE[c][p-51];
+  if (p === -1) {
+    return [
+      BASE[c][0]+YARD_OFF[i][0],
+      BASE[c][1]+YARD_OFF[i][1]
+    ];
+  }
+
+  if (p <= 50) {
+    return TRACK[(START[c]+p)%52];
+  }
+
+  if (p <= 55) {
+    return HOME_LANE[c][p-51];
+  }
+
   return [7,7];
 }
 
@@ -366,53 +503,69 @@ function canMove(p,d) {
 
 const keyOf = (r,c) => r+","+c;
 const trackIndex = {};
+
 TRACK.forEach(([r,c],i) => {
   trackIndex[keyOf(r,c)] = i;
 });
 
 const boardEl = document.getElementById("board");
 const cells = [];
-for (let r=0;r<15;r++) cells[r]=[];
 
-const BASE_DARK = ["#3a0b14","#0b2e1a","#3a3206","#0b1d3a"];
+for (let r=0;r<15;r++) cells[r]=[];
 
 function baseOwner(r,c) {
   for (let s=0;s<4;s++) {
     const [br,bc]=BASE[s];
-    if (r>=br && r<br+6 && c>=bc && c<bc+6) return s;
+
+    if (
+      r>=br && r<br+6 &&
+      c>=bc && c<bc+6
+    ) return s;
   }
+
   return -1;
 }
 
-/* Home areas */
+/* HOME AREAS */
+
 for (let s=0;s<4;s++) {
   const [br,bc]=BASE[s];
+
   const box=document.createElement("div");
 
   box.style.gridRow=(br+1)+" / span 6";
   box.style.gridColumn=(bc+1)+" / span 6";
+
   box.style.background="rgba(5,9,22,0.24)";
   box.style.borderRadius="14%";
+
   box.style.boxShadow=
-    "inset 0 0 0 2px "+COLORS[s]+", 0 0 10px "+COLORS[s]+"55";
+    "inset 0 0 0 2px "+COLORS[s]+
+    ", 0 0 10px "+COLORS[s]+"55";
+
   box.style.border="1px solid rgba(255,255,255,0.12)";
 
   boardEl.appendChild(box);
 }
 
-/* Board cells */
+/* BOARD CELLS */
+
 for (let r=0;r<15;r++) {
   for (let c=0;c<15;c++) {
 
     if (r>=6 && r<=8 && c>=6 && c<=8) {
+
       if (r===7 && c===7) {
         const center=document.createElement("div");
+
         center.className="cell";
         center.style.gridRow="7 / span 3";
         center.style.gridColumn="7 / span 3";
+
         boardEl.appendChild(center);
         cells[7][7]=center;
       }
+
       continue;
     }
 
@@ -423,14 +576,18 @@ for (let r=0;r<15;r++) {
 
     if (bo>=0) {
       const [br,bc]=BASE[bo];
+
       const isSpot=YARD_OFF.some(([a,b]) =>
         a===r-br && b===c-bc
       );
 
       if (isSpot) {
         d.classList.add("spot");
+
         d.style.background="rgba(235,244,255,0.16)";
-        d.style.boxShadow="inset 0 0 0 2px "+COLORS[bo];
+
+        d.style.boxShadow=
+          "inset 0 0 0 2px "+COLORS[bo];
       }
     }
 
@@ -453,6 +610,7 @@ let myRoomCode=null;
 let roomData=null;
 let mySlot=-1;
 let unsubscribe=null;
+
 let shownPos=freshShown();
 let animChain=Promise.resolve();
 
@@ -474,8 +632,11 @@ function sleep(ms) {
 function genCode() {
   const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code="";
-  for (let i=0;i<6;i++)
+
+  for (let i=0;i<6;i++) {
     code+=chars[Math.floor(Math.random()*chars.length)];
+  }
+
   return code;
 }
 
@@ -485,23 +646,32 @@ function roomRef(code) {
 
 function slotOf(r) {
   if (!r || !r.players) return -1;
+
   for (let s=0;s<4;s++) {
-    if (r.players[s] && r.players[s].pid===myPid) return s;
+    if (r.players[s] && r.players[s].pid===myPid) {
+      return s;
+    }
   }
+
   return -1;
 }
 
 function nextSlot(r,s) {
   for (let k=1;k<=4;k++) {
     const t=(s+k)%4;
+
     if (r.players[t]) return t;
   }
+
   return s;
 }
 
 function tokensOf(r,s) {
   const t=(r.tokens && r.tokens[s]) || [];
-  return [0,1,2,3].map(i=>t[i]===undefined?-1:t[i]);
+
+  return [0,1,2,3].map(i =>
+    t[i]===undefined ? -1 : t[i]
+  );
 }
 
 function anyMove(toks,d) {
@@ -511,10 +681,13 @@ function anyMove(toks,d) {
 async function createRoom() {
   const name=$("nameInput").value.trim();
 
-  if (!name)
-    return $("homeMsg").textContent="Please enter your name first.";
+  if (!name) {
+    $("homeMsg").textContent="Please enter your name first.";
+    return;
+  }
 
   const code=genCode();
+
   localStorage.setItem("bg_name",name);
 
   try {
@@ -526,7 +699,9 @@ async function createRoom() {
       lastDice:0,
       winner:-1,
       msg:"",
-      players:{0:{pid:myPid,name}},
+      players:{
+        0:{pid:myPid,name}
+      },
       tokens:{
         0:[-1,-1,-1,-1],
         1:[-1,-1,-1,-1],
@@ -536,6 +711,7 @@ async function createRoom() {
     });
 
     enterRoom(code);
+
   } catch(e) {
     $("homeMsg").textContent="Room nahi bana: "+e.message;
   }
@@ -544,22 +720,30 @@ async function createRoom() {
 async function joinRoom(code) {
   const name=$("nameInput").value.trim();
 
-  if (!name)
-    return $("homeMsg").textContent="Please enter your name first.";
+  if (!name) {
+    $("homeMsg").textContent="Please enter your name first.";
+    return;
+  }
 
-  if (!code)
-    return $("homeMsg").textContent="Enter a room code.";
+  if (!code) {
+    $("homeMsg").textContent="Enter a room code.";
+    return;
+  }
 
   try {
     const snap=await get(roomRef(code));
 
-    if (!snap.exists())
-      return $("homeMsg").textContent="Room not found.";
+    if (!snap.exists()) {
+      $("homeMsg").textContent="Room not found.";
+      return;
+    }
 
     const room=snap.val();
 
-    if (room.status!=="lobby")
-      return $("homeMsg").textContent="Game already started.";
+    if (room.status!=="lobby") {
+      $("homeMsg").textContent="Game already started.";
+      return;
+    }
 
     const pl=room.players || {};
 
@@ -579,8 +763,10 @@ async function joinRoom(code) {
       }
     }
 
-    if (free<0)
-      return $("homeMsg").textContent="Room full hai (4 players).";
+    if (free<0) {
+      $("homeMsg").textContent="Room full hai (4 players).";
+      return;
+    }
 
     localStorage.setItem("bg_name",name);
 
@@ -598,6 +784,7 @@ async function joinRoom(code) {
 
 function enterRoom(code) {
   myRoomCode=code;
+
   localStorage.setItem("bg_room",code);
 
   if (unsubscribe) unsubscribe();
@@ -627,6 +814,7 @@ async function startGame() {
     r.turn=slots[0];
     r.dice=0;
     r.lastDice=0;
+
     r.msg=`Game started! ${NAMES[slots[0]]} plays first.`;
 
     return r;
@@ -657,16 +845,21 @@ async function rollDice() {
       r.dice=0;
       r.turn=nextSlot(r,s);
       r.msg=`${NAMES[s]} ne teen baar 6 lagaye, turn cancel!`;
+
       return r;
     }
 
     if (!anyMove(tokensOf(r,s),d)) {
       r.dice=0;
       r.turn=nextSlot(r,s);
-      r.msg=`${NAMES[s]} rolled ${d}, no valid move. Next player's turn.`;
+
+      r.msg=
+        `${NAMES[s]} rolled ${d}, no valid move. Next player's turn.`;
+
     } else {
       r.dice=d;
-      r.msg=`${NAMES[s]} rolled ${d}. Tap a glowing token to move.`;
+      r.msg=
+        `${NAMES[s]} rolled ${d}. Tap a glowing token to move.`;
     }
 
     return r;
@@ -688,6 +881,7 @@ async function moveToken(i) {
     if (!canMove(p,d)) return;
 
     const np=p===-1?0:p+d;
+
     toks[i]=np;
 
     r.tokens=r.tokens || {};
@@ -697,7 +891,10 @@ async function moveToken(i) {
 
     if (np<=50) {
       const idx=(START[s]+np)%52;
-      const safe=[1,14,27,40,9,22,35,48].includes(idx);
+
+      const safe=[
+        1,14,27,40,9,22,35,48
+      ].includes(idx);
 
       if (!safe) {
         for (let t=0;t<4;t++) {
@@ -708,8 +905,11 @@ async function moveToken(i) {
           for (let j=0;j<4;j++) {
             const q=ot[j];
 
-            if (q>=0 && q<=50 &&
-                (START[t]+q)%52===idx) {
+            if (
+              q>=0 &&
+              q<=50 &&
+              (START[t]+q)%52===idx
+            ) {
               ot[j]=-1;
               captured=true;
             }
@@ -725,6 +925,7 @@ async function moveToken(i) {
       r.winner=s;
       r.dice=0;
       r.msg=`${NAMES[s]} wins the game!`;
+
       return r;
     }
 
@@ -732,32 +933,37 @@ async function moveToken(i) {
 
     r.dice=0;
 
-    if (!bonus) r.turn=nextSlot(r,s);
+    if (!bonus) {
+      r.turn=nextSlot(r,s);
+    }
 
-    if (captured)
+    if (captured) {
       r.msg=`${NAMES[s]} captured a token! Their token goes back to base.`;
-    else if (np===FINISH)
+    } else if (np===FINISH) {
       r.msg=`${NAMES[s]} token reached home!`;
-    else if (bonus)
+    } else if (bonus) {
       r.msg="You rolled a 6, roll again!";
-    else
+    } else {
       r.msg="";
+    }
 
     return r;
   });
 }
 
 function show(id) {
-  ["home","lobby","game"].forEach(x=>
-    $(x).classList.toggle("hidden",x!==id)
-  );
+  ["home","lobby","game"].forEach(x=>{
+    $(x).classList.toggle("hidden",x!==id);
+  });
 }
 
 function render() {
   if (!roomData) {
     localStorage.removeItem("bg_room");
+
     myRoomCode=null;
     mySlot=-1;
+
     show("home");
     return;
   }
@@ -766,21 +972,25 @@ function render() {
 
   if (mySlot<0) {
     show("home");
+
     $("homeMsg").textContent=
       "You are not in this room, or the room is full.";
+
     return;
   }
 
-  if (roomData.status==="lobby")
+  if (roomData.status==="lobby") {
     renderLobby();
-  else
+  } else {
     renderGame();
+  }
 }
 
 function renderLobby() {
   show("lobby");
 
   const r=roomData;
+
   $("roomCode").textContent=myRoomCode;
 
   const list=$("playerList");
@@ -794,6 +1004,7 @@ function renderLobby() {
     count++;
 
     const li=document.createElement("li");
+
     li.style.background=COLORS[s];
 
     li.textContent=
@@ -816,13 +1027,17 @@ function renderLobby() {
 
 function drawDice(v) {
   const box=$("diceBox");
+
   box.innerHTML="";
 
   const on=PIPS[v] || [];
 
   for (let i=0;i<9;i++) {
     const p=document.createElement("span");
-    p.className="pip"+(on.includes(i)?" on":"");
+
+    p.className=
+      "pip"+(on.includes(i)?" on":"");
+
     box.appendChild(p);
   }
 }
@@ -831,14 +1046,15 @@ function renderGame() {
   show("game");
 
   const r=roomData;
-  const legend=$("legend");
 
+  const legend=$("legend");
   legend.innerHTML="";
 
   for (let s=0;s<4;s++) {
     if (!r.players[s]) continue;
 
     const sp=document.createElement("span");
+
     sp.style.color=COLORS[s];
 
     sp.textContent=
@@ -849,7 +1065,9 @@ function renderGame() {
     legend.appendChild(sp);
   }
 
-  const myTurn=r.turn===mySlot && r.status==="playing";
+  const myTurn=
+    r.turn===mySlot &&
+    r.status==="playing";
 
   if (r.status==="won") {
     const wName=r.players[r.winner]
@@ -863,6 +1081,7 @@ function renderGame() {
     if (r.dice) {
       $("turnInfo").textContent=
         "Your turn: tap a glowing token";
+
     } else {
       const allInBase=
         tokensOf(r,mySlot).every(p=>p===-1);
@@ -873,13 +1092,17 @@ function renderGame() {
     }
 
   } else {
-    const tn=r.players[r.turn]?r.players[r.turn].name:"";
+    const tn=r.players[r.turn]
+      ?r.players[r.turn].name
+      :"";
+
     $("turnInfo").textContent=`${tn}'s turn`;
   }
 
   drawDice(r.dice || r.lastDice || 0);
 
   $("rollBtn").disabled=!(myTurn && !r.dice);
+
   $("gameMsg").textContent=r.msg || "";
 
   renderBoard(r);
@@ -896,9 +1119,12 @@ async function animateRoom(r) {
       if (cur>=0 && target>cur) {
         for (let p=cur+1;p<=target;p++) {
           shownPos[s][i]=p;
+
           drawBoard(r);
+
           await sleep(180);
         }
+
       } else {
         shownPos[s][i]=target;
       }
@@ -912,6 +1138,10 @@ function renderBoard(r) {
   animChain=animChain.then(()=>animateRoom(r));
 }
 
+/* ==================================
+   PAWN DRAWING AND POSITIONING
+================================== */
+
 function drawBoard(r) {
   boardEl.querySelectorAll(".token").forEach(t=>t.remove());
 
@@ -919,7 +1149,13 @@ function drawBoard(r) {
 
   for (let s=0;s<4;s++) {
     for (let i=0;i<4;i++) {
-      const [row,col]=posOf(s,shownPos[s][i],i);
+
+      const [row,col]=posOf(
+        s,
+        shownPos[s][i],
+        i
+      );
+
       const key=row+","+col;
 
       (groups[key]=groups[key] || []).push({s,i});
@@ -928,16 +1164,36 @@ function drawBoard(r) {
 
   for (const key in groups) {
     const [row,col]=key.split(",").map(Number);
+
     const list=groups[key];
 
-    list.forEach(({s,i})=>{
+    list.forEach(({s,i},index)=>{
+
       const el=document.createElement("div");
 
       el.className=
         "token "+(list.length===1?"one":"many");
 
-      el.style.background=
-        `radial-gradient(circle at 50% 30%, #fff 0 10%, ${COLORS[s]} 45%, #000 130%)`;
+      /* Set the correct player colour */
+      el.style.setProperty(
+        "--pawn-color",
+        COLORS[s]
+      );
+
+      /* Separate pawns if multiple tokens share one cell */
+      if (list.length>1) {
+        const offsets=[
+          [-18,-18],
+          [18,-18],
+          [-18,18],
+          [18,18]
+        ];
+
+        const offset=offsets[index] || [0,0];
+
+        el.style.transform=
+          `translate(${offset[0]}%, ${offset[1]}%)`;
+      }
 
       const real=tokensOf(r,s)[i];
 
@@ -951,7 +1207,10 @@ function drawBoard(r) {
 
       if (clickable) {
         el.classList.add("clickable");
-        el.addEventListener("click",()=>moveToken(i));
+
+        el.addEventListener("click",()=>{
+          moveToken(i);
+        });
       }
 
       cells[row][col].appendChild(el);
@@ -959,14 +1218,28 @@ function drawBoard(r) {
   }
 }
 
-$("createBtn").addEventListener("click",createRoom);
+/* BUTTON EVENTS */
 
-$("joinBtn").addEventListener("click",()=>
-  joinRoom($("codeInput").value.trim().toUpperCase())
+$("createBtn").addEventListener(
+  "click",
+  createRoom
 );
 
-$("startBtn").addEventListener("click",startGame);
-$("rollBtn").addEventListener("click",rollDice);
+$("joinBtn").addEventListener("click",()=>{
+  joinRoom(
+    $("codeInput").value.trim().toUpperCase()
+  );
+});
+
+$("startBtn").addEventListener(
+  "click",
+  startGame
+);
+
+$("rollBtn").addEventListener(
+  "click",
+  rollDice
+);
 
 $("copyBtn").addEventListener("click",async()=>{
   const link=
@@ -978,36 +1251,55 @@ $("copyBtn").addEventListener("click",async()=>{
     "Link copied! Send it to your friends.";
 });
 
-document.querySelectorAll(".homeBtn").forEach(b=>
+document.querySelectorAll(".homeBtn").forEach(b=>{
   b.addEventListener("click",()=>{
     localStorage.removeItem("bg_room");
     location.href=location.pathname;
-  })
-);
+  });
+});
+
+/* SAVED DATA */
 
 const savedName=localStorage.getItem("bg_name");
-if (savedName) $("nameInput").value=savedName;
 
-const urlRoom=new URLSearchParams(location.search).get("room");
-if (urlRoom) $("codeInput").value=urlRoom.toUpperCase();
+if (savedName) {
+  $("nameInput").value=savedName;
+}
+
+const urlRoom=
+  new URLSearchParams(location.search).get("room");
+
+if (urlRoom) {
+  $("codeInput").value=urlRoom.toUpperCase();
+}
 
 const savedRoom=localStorage.getItem("bg_room");
-if (savedRoom && !urlRoom) enterRoom(savedRoom);
+
+if (savedRoom && !urlRoom) {
+  enterRoom(savedRoom);
+}
+
+/* MUSIC */
 
 const bgm=$("bgm");
+
 bgm.volume=0.4;
 
 $("musicBtn").addEventListener("click",()=>{
   if (bgm.paused) {
     bgm.play();
+
     $("musicBtn").textContent="🎵 Music ON";
+
   } else {
     bgm.pause();
+
     $("musicBtn").textContent="🔇 Music OFF";
   }
 });
 
 show("home");
+
 </script>
 </body>
 </html>
