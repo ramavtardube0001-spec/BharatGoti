@@ -50,18 +50,12 @@
       grid-template-rows: repeat(15, 1fr);
       width: 100%; max-width: 480px; aspect-ratio: 1;
       margin: auto; padding: 0; border: none; gap: 0;
-      background: url("board.png") center / 100% 100% no-repeat;
       border-radius: 12px;
     }
     .cell {
       position: relative; display: flex; align-items: center;
       justify-content: center; font-size: 12px;
     }
-    .board .cell {
-      background: transparent !important;
-      box-shadow: none !important;
-    }
-
     /* Pawn jaisa token */
     .token {
       position: relative; z-index: 2;
@@ -199,23 +193,62 @@ const boardEl = document.getElementById("board");
 const cells = [];
 for (let r = 0; r < 15; r++) cells[r] = [];
 
+const BASE_BG = ["rgba(255,23,68,.3)", "rgba(0,230,118,.3)", "rgba(255,214,0,.3)", "rgba(41,121,255,.3)"];
+const SAFE_STAR = [9, 22, 35, 48];
+const laneOwner = {};
+HOME_LANE.forEach((lane, s) => lane.forEach(([r, c]) => { laneOwner[keyOf(r, c)] = s; }));
+
+function baseOwner(r, c) {
+  for (let s = 0; s < 4; s++) {
+    const [br, bc] = BASE[s];
+    if (r >= br && r < br + 6 && c >= bc && c < bc + 6) return s;
+  }
+  return -1;
+}
+
 for (let r = 0; r < 15; r++) {
   for (let c = 0; c < 15; c++) {
     if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
       if (r === 7 && c === 7) {
         const center = document.createElement("div");
-        center.className = "cell center";
+        center.className = "cell";
         center.style.gridRow = "7 / span 3";
         center.style.gridColumn = "7 / span 3";
+        center.style.cssText += ";background:conic-gradient(from 315deg,#00e676 0 90deg,#ffd600 90deg 180deg,#2979ff 180deg 270deg,#ff1744 270deg 360deg);border-radius:4px;box-shadow:inset 0 0 16px #000";
         boardEl.appendChild(center);
         cells[7][7] = center;
       }
       continue;
     }
+
     const d = document.createElement("div");
+    const k = keyOf(r, c);
+    const bo = baseOwner(r, c);
+    let style = "background:#f5f7fa";
+    let star = false;
+
+    if (bo >= 0) {
+      const [br, bc] = BASE[bo];
+      const ir = r - br;
+      const ic = c - bc;
+      const isSpot = YARD_OFF.some(([a, b]) => a === ir && b === ic);
+      if (isSpot) style = `background:#fff;border-radius:50%;box-shadow:inset 0 0 0 4px ${COLORS[bo]}`;
+      else if (ir >= 1 && ir <= 4 && ic >= 1 && ic <= 4) style = "background:#fff";
+      else style = `background:${BASE_BG[bo]}`;
+    } else if (laneOwner[k] !== undefined) {
+      style = `background:${COLORS[laneOwner[k]]}`;
+    } else if (trackIndex[k] !== undefined) {
+      const ti = trackIndex[k];
+      const st = START.indexOf(ti);
+      if (st >= 0) style = `background:${COLORS[st]}`;
+      else if (SAFE_STAR.includes(ti)) star = true;
+    }
+
     d.className = "cell";
+    d.style.cssText = style;
     d.style.gridRow = String(r + 1);
     d.style.gridColumn = String(c + 1);
+    if (star) d.innerHTML = '<span style="color:#9e9e9e;font-size:13px">★</span>';
     boardEl.appendChild(d);
     cells[r][c] = d;
   }
