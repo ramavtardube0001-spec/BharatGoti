@@ -42,46 +42,60 @@
     .turn { font-size: 18px; font-weight: bold; margin: 10px 0; min-height: 24px; }
     .legend { margin-bottom: 8px; }
     .legend span { display: inline-block; margin: 2px 6px; font-weight: bold; font-size: 14px; }
+
     .board {
       display: grid;
       grid-template-columns: repeat(15, 1fr);
       grid-template-rows: repeat(15, 1fr);
-      gap: 2px; width: 100%; max-width: 480px;
-      aspect-ratio: 1; margin: auto; padding: 6px;
-      background: #0b0f1e; border-radius: 14px;
-      box-shadow: 0 0 22px #7c4dff, inset 0 0 12px #000;
+      gap: 1px; width: 100%; max-width: 480px;
+      aspect-ratio: 1; margin: auto; padding: 8px;
+      background: #0a0e27; border-radius: 16px;
+      border: 3px solid #7c4dff;
+      box-shadow: 0 0 25px #7c4dff, inset 0 0 14px #000;
     }
     .cell {
-      position: relative; display: flex; flex-wrap: wrap;
-      align-items: center; justify-content: center;
-      border-radius: 3px; font-size: 9px;
+      position: relative; display: flex; align-items: center;
+      justify-content: center; border-radius: 3px; font-size: 12px;
+      background: #fff;
     }
-    .cell.track { background: #eceff1; }
+    .cell.track { background: #f5f7fa; }
     .cell.empty { background: transparent; }
-    .cell.spot { background: rgba(0, 0, 0, 0.45); border-radius: 50%; }
+    .cell.inner { background: #fff; border-radius: 4px; }
+    .cell.spot { border-radius: 50%; z-index: 1; }
+    .cell.lane { box-shadow: 0 0 6px rgba(255,255,255,.4); }
     .cell.center {
-      background: conic-gradient(from 315deg, #43a047 0 90deg, #fdd835 90deg 180deg, #1e88e5 180deg 270deg, #e53935 270deg 360deg);
-      border-radius: 6px; box-shadow: inset 0 0 14px #000;
+      background: conic-gradient(from 315deg, #00e676 0 90deg, #ffd600 90deg 180deg, #2979ff 180deg 270deg, #ff1744 270deg 360deg);
+      border-radius: 4px; box-shadow: inset 0 0 16px #000, 0 0 12px #fff;
     }
-    .star { color: #90a4ae; font-size: 12px; line-height: 1; pointer-events: none; }
+    .star { color: #9e9e9e; font-size: 13px; line-height: 1; pointer-events: none; }
+
     .token {
-      border-radius: 50%; border: 2px solid #fff;
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.7), inset -2px -3px 4px rgba(0, 0, 0, 0.35);
-      z-index: 2;
+      position: relative; z-index: 2; border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,.7), inset -2px -3px 4px rgba(0,0,0,.35);
     }
-    .token.one { width: 72%; height: 72%; }
+    .token.one { width: 70%; height: 70%; }
     .token.many { width: 46%; height: 46%; }
-    .token.clickable { cursor: pointer; animation: pulse 0.9s infinite; box-shadow: 0 0 14px #fff; }
+    .token.clickable { cursor: pointer; animation: pulse .9s infinite; box-shadow: 0 0 14px #fff; }
     @keyframes pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.22); }
     }
+
     .controls { display: flex; flex-direction: column; align-items: center; margin: 14px auto 0; max-width: 240px; }
     .dice {
-      width: 74px; height: 74px; line-height: 74px; font-size: 56px;
-      color: #111; border-radius: 14px; background: #fff;
-      box-shadow: 0 0 12px #7c4dff; margin: 6px auto;
+      width: 74px; height: 74px; background: #fff; border-radius: 14px;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      padding: 10px; box-shadow: 0 0 14px #7c4dff; margin: 6px auto;
     }
+    .dice.rolling { animation: shake .4s; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-14deg); }
+      75% { transform: rotate(14deg); }
+    }
+    .pip { border-radius: 50%; }
+    .pip.on { background: #111; }
     .msg { color: #cfd8dc; min-height: 20px; font-size: 14px; }
   </style>
 </head>
@@ -115,7 +129,7 @@
       <div id="legend" class="legend"></div>
       <div id="board" class="board"></div>
       <div class="controls">
-        <div id="diceBox" class="dice">-</div>
+        <div id="diceBox" class="dice"></div>
         <button id="rollBtn" class="btn">Roll Dice 🎲</button>
       </div>
       <p id="gameMsg" class="msg"></p>
@@ -139,16 +153,16 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const COLORS = ["#e53935", "#43a047", "#fdd835", "#1e88e5"];
-const BASE_BG = ["rgba(229,57,53,0.35)", "rgba(67,160,71,0.35)", "rgba(253,216,53,0.35)", "rgba(30,136,229,0.35)"];
+const COLORS = ["#ff1744", "#00e676", "#ffd600", "#2979ff"];
+const BASE_BG = ["rgba(255,23,68,.3)", "rgba(0,230,118,.3)", "rgba(255,214,0,.3)", "rgba(41,121,255,.3)"];
 const NAMES = ["Red", "Green", "Yellow", "Blue"];
 const BASE = [[0, 0], [0, 9], [9, 9], [9, 0]];
 const YARD_OFF = [[1, 1], [1, 4], [4, 1], [4, 4]];
 const START = [1, 14, 27, 40];
 const SAFE = [1, 14, 27, 40, 9, 22, 35, 48];
-const FINISH = 57;
+const FINISH = 56;
 const SEAT_ORDER = [0, 2, 1, 3];
-const FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
 const TRACK = [
   [6,0],[6,1],[6,2],[6,3],[6,4],[6,5],
@@ -166,16 +180,16 @@ const TRACK = [
 ];
 
 const HOME_LANE = [
-  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
-  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
-  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
-  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+  [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]]
 ];
 
 function posOf(c, p, i) {
   if (p === -1) return [BASE[c][0] + YARD_OFF[i][0], BASE[c][1] + YARD_OFF[i][1]];
   if (p <= 50) return TRACK[(START[c] + p) % 52];
-  if (p <= 56) return HOME_LANE[c][p - 51];
+  if (p <= 55) return HOME_LANE[c][p - 51];
   return [7, 7];
 }
 
@@ -206,41 +220,50 @@ for (let r = 0; r < 15; r++) {
   for (let c = 0; c < 15; c++) {
     if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
       if (r === 7 && c === 7) {
-        const d = document.createElement("div");
-        d.className = "cell center";
-        d.style.gridRow = "7 / span 3";
-        d.style.gridColumn = "7 / span 3";
-        boardEl.appendChild(d);
-        cells[7][7] = d;
+        const center = document.createElement("div");
+        center.className = "cell center";
+        center.style.gridRow = "7 / span 3";
+        center.style.gridColumn = "7 / span 3";
+        boardEl.appendChild(center);
+        cells[7][7] = center;
       }
       continue;
     }
 
     const d = document.createElement("div");
-    let cls = "cell";
-    let style = "";
     const k = keyOf(r, c);
     const bo = baseOwner(r, c);
+    let cls = "cell";
+    let style = "";
 
     if (bo >= 0) {
       const [br, bc] = BASE[bo];
-      const isSpot = YARD_OFF.some(([a, b]) => r === br + a && c === bc + b);
-      if (isSpot) cls += " spot";
-      else style = `background:${BASE_BG[bo]}`;
+      const ir = r - br;
+      const ic = c - bc;
+      const isSpot = YARD_OFF.some(([a, b]) => a === ir && b === ic);
+      if (isSpot) {
+        cls += " spot";
+        style = `background:#fff;box-shadow:inset 0 0 0 4px ${COLORS[bo]}`;
+      } else if (ir >= 1 && ir <= 4 && ic >= 1 && ic <= 4) {
+        cls += " inner";
+      } else {
+        style = `background:${BASE_BG[bo]};box-shadow:inset 0 0 0 2px ${COLORS[bo]}`;
+      }
     } else if (laneOwner[k] !== undefined) {
+      cls += " lane";
       style = `background:${COLORS[laneOwner[k]]}`;
     } else if (trackIndex[k] !== undefined) {
       const ti = trackIndex[k];
       cls += " track";
       const st = START.indexOf(ti);
       if (st >= 0) style = `background:${COLORS[st]}`;
-      if (SAFE.includes(ti)) d.innerHTML = '<span class="star">★</span>';
+      else if (SAFE.includes(ti)) d.innerHTML = '<span class="star">★</span>';
     } else {
       cls += " empty";
     }
 
     d.className = cls;
-    if (style) d.style.cssText = style;
+    d.style.cssText = style;
     d.style.gridRow = String(r + 1);
     d.style.gridColumn = String(c + 1);
     boardEl.appendChild(d);
@@ -300,6 +323,7 @@ async function createRoom() {
       host: myPid,
       turn: 0,
       dice: 0,
+      lastDice: 0,
       winner: -1,
       msg: "",
       players: { 0: { pid: myPid, name } },
@@ -358,17 +382,21 @@ async function startGame() {
     r.status = "playing";
     r.turn = slots[0];
     r.dice = 0;
+    r.lastDice = 0;
     r.msg = `Game started! ${NAMES[slots[0]]} plays first.`;
     return r;
   });
 }
 
 async function rollDice() {
+  $("diceBox").classList.add("rolling");
+  setTimeout(() => $("diceBox").classList.remove("rolling"), 400);
   await runTransaction(roomRef(myRoomCode), (r) => {
     if (!r || r.status !== "playing") return;
     const s = slotOf(r);
     if (s < 0 || r.turn !== s || r.dice !== 0) return;
     const d = 1 + Math.floor(Math.random() * 6);
+    r.lastDice = d;
     if (!anyMove(tokensOf(r, s), d)) {
       r.dice = 0;
       r.turn = nextSlot(r, s);
@@ -479,6 +507,17 @@ function renderLobby() {
     : "Everyone here? The host can start the game.";
 }
 
+function drawDice(v) {
+  const box = $("diceBox");
+  box.innerHTML = "";
+  const on = PIPS[v] || [];
+  for (let i = 0; i < 9; i++) {
+    const p = document.createElement("span");
+    p.className = "pip" + (on.includes(i) ? " on" : "");
+    box.appendChild(p);
+  }
+}
+
 function renderGame() {
   show("game");
   const r = roomData;
@@ -498,20 +537,25 @@ function renderGame() {
     const wName = r.players[r.winner] ? r.players[r.winner].name : NAMES[r.winner];
     $("turnInfo").textContent = `${wName} wins! 🎉`;
   } else if (myTurn) {
-    $("turnInfo").textContent = r.dice ? "Your turn: tap a glowing token" : "Your turn: roll the dice!";
+    if (r.dice) {
+      $("turnInfo").textContent = "Your turn: tap a glowing token";
+    } else {
+      const allInBase = tokensOf(r, mySlot).every((p) => p === -1);
+      $("turnInfo").textContent = "Your turn: roll the dice!" + (allInBase ? " (Token nikalne ke liye 6 chahiye)" : "");
+    }
   } else {
     const tn = r.players[r.turn] ? r.players[r.turn].name : "";
     $("turnInfo").textContent = `${tn}'s turn`;
   }
 
-  $("diceBox").textContent = r.dice ? FACES[r.dice] : "-";
+  drawDice(r.dice || r.lastDice || 0);
   $("rollBtn").disabled = !(myTurn && !r.dice);
   $("gameMsg").textContent = r.msg || "";
   renderBoard(r);
 }
 
 function renderBoard(r) {
-  cells.flat().forEach((c) => c && c.querySelectorAll(".token").forEach((t) => t.remove()));
+  boardEl.querySelectorAll(".token").forEach((t) => t.remove());
 
   const groups = {};
   for (let s = 0; s < 4; s++) {
@@ -530,7 +574,7 @@ function renderBoard(r) {
     list.forEach(({ s, i, p }) => {
       const el = document.createElement("div");
       el.className = "token " + (list.length === 1 ? "one" : "many");
-      el.style.background = `radial-gradient(circle at 35% 30%, #fff 0 12%, ${COLORS[s]} 50%, #000 120%)`;
+      el.style.background = `radial-gradient(circle at 35% 30%, #fff 0 12%, ${COLORS[s]} 55%, #000 130%)`;
       const clickable =
         s === mySlot && r.status === "playing" && r.turn === mySlot && r.dice > 0 && canMove(p, r.dice);
       if (clickable) {
